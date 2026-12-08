@@ -8,6 +8,8 @@ import { fetchStock } from '../../api/stock'
 import type { StockRow } from '../../api/types'
 import { UNIT_LABELS, formatQuantity } from '../../shared'
 import { useAuth } from '../auth/auth-state'
+import { ScanButton } from '../scan/ScanButton'
+import { useScanProduct } from '../scan/useScanProduct'
 import { ReceiptModal } from './ReceiptModal'
 import { WriteOffModal } from './WriteOffModal'
 import type { WriteOffPreset } from './WriteOffModal'
@@ -16,6 +18,7 @@ const PAGE_SIZE = 20
 
 export function StockPage() {
   const [search, setSearch] = useState('')
+  const [searchText, setSearchText] = useState('')
   const [lowOnly, setLowOnly] = useState(false)
   const [page, setPage] = useState(1)
   const [receiptOpen, setReceiptOpen] = useState(false)
@@ -23,6 +26,13 @@ export function StockPage() {
   const [writeOffPreset, setWriteOffPreset] = useState<WriteOffPreset | null>(null)
   const { user } = useAuth()
   const canWrite = user !== null && user.role !== 'viewer'
+
+  // После скана ищем по артикулу найденного товара: в таблице остаётся его строка с остатками
+  const handleScan = useScanProduct((result) => {
+    setSearchText(result.product.sku)
+    setSearch(result.product.sku)
+    setPage(1)
+  })
 
   const stock = useQuery({
     queryKey: ['stock', search, lowOnly, page],
@@ -104,15 +114,19 @@ export function StockPage() {
         )}
       </div>
       <Space wrap size="large" style={{ marginBottom: 16 }}>
-        <Input.Search
-          allowClear
-          placeholder="Поиск по названию или артикулу"
-          style={{ width: 360 }}
-          onSearch={(value) => {
-            setSearch(value.trim())
-            setPage(1)
-          }}
-        />
+        <Space.Compact style={{ width: 400 }}>
+          <Input.Search
+            allowClear
+            placeholder="Название, артикул или скан"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            onSearch={(value) => {
+              setSearch(value.trim())
+              setPage(1)
+            }}
+          />
+          <ScanButton onScan={(code) => void handleScan(code)} />
+        </Space.Compact>
         <Space>
           <Switch
             checked={lowOnly}
