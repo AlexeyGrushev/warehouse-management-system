@@ -36,6 +36,8 @@ backend/
       reservations/
       stocktaking/          # инвентаризация
       alerts/               # нехватка, истекающие партии
+      scan/                 # разбор отсканированного кода: QR партии, штрихкод, артикул
+      labels/               # этикетки SVG: EAN-13 и QR (render.py рисует, service.py берёт данные)
     seed.py                 # тестовые данные
   tests/
 ```
