@@ -218,6 +218,12 @@ export interface LowStockItem {
   severity: Severity
 }
 
+export interface BatchDetail extends Batch {
+  product_sku: string
+  product_name: string
+  supplier_name: string | null
+}
+
 export interface ExpiringBatch extends Batch {
   expires_at: string
   product_sku: string

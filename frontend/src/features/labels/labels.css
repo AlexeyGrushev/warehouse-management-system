@@ -1,0 +1,51 @@
+/* Лист этикеток: 3 колонки × 7 рядов этикеток 60×40 мм на A4 с полями 8 мм */
+.label-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, 60mm);
+  grid-auto-rows: 40mm;
+  width: 180mm;
+  background: #fff;
+}
+
+.label-cell {
+  width: 60mm;
+  height: 40mm;
+  box-sizing: border-box;
+  border: 0.1mm dotted #bbb;
+  overflow: hidden;
+  break-inside: avoid;
+}
+
+.label-cell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.label-preview-scroll {
+  overflow-x: auto;
+  padding: 12px;
+  background: #f0f0f0;
+  border-radius: 8px;
+}
+
+@page {
+  size: A4;
+  margin: 8mm;
+}
+
+/* Для печати лист выводится отдельным блоком прямо в body, а всё приложение скрывается:
+   так в печать не попадают ни меню, ни пустые страницы от высоты интерфейса */
+.label-print-root {
+  display: none;
+}
+
+@media print {
+  #root {
+    display: none !important;
+  }
+
+  .label-print-root {
+    display: block;
+  }
+}

@@ -1,6 +1,7 @@
 import { apiFetch } from './client'
 import type {
   Batch,
+  BatchDetail,
   Movement,
   MovementType,
   Page,
@@ -65,4 +66,22 @@ export function createWriteOff(data: WriteOffInput): Promise<WriteOffResult> {
 
 export function fetchProductStock(productId: number): Promise<StockLevel> {
   return apiFetch<StockLevel>(`/products/${productId}/stock`)
+}
+
+export interface BatchFilters {
+  productId?: number
+  onlyInStock: boolean
+  page: number
+  size: number
+}
+
+export function fetchBatches(filters: BatchFilters): Promise<Page<BatchDetail>> {
+  const params = new URLSearchParams({ page: String(filters.page), size: String(filters.size) })
+  if (filters.productId !== undefined) {
+    params.set('product_id', String(filters.productId))
+  }
+  if (filters.onlyInStock) {
+    params.set('only_in_stock', 'true')
+  }
+  return apiFetch<Page<BatchDetail>>(`/batches?${params}`)
 }

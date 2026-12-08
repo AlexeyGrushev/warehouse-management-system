@@ -6,6 +6,7 @@ import { LoginPage } from './features/auth/LoginPage'
 import { ProtectedRoute } from './features/auth/ProtectedRoute'
 import { CategoriesPage } from './features/categories/CategoriesPage'
 import { MovementsPage } from './features/movements/MovementsPage'
+import { LabelsPage } from './features/labels/LabelsPage'
 import { ProductsPage } from './features/products/ProductsPage'
 import { ReservationsPage } from './features/reservations/ReservationsPage'
 import { SuppliersPage } from './features/suppliers/SuppliersPage'
@@ -23,6 +24,7 @@ export function AppRoutes() {
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="/stock" element={<StockPage />} />
+          <Route path="/labels" element={<LabelsPage />} />
           <Route path="/low-stock" element={<LowStockPage />} />
           <Route path="/movements" element={<MovementsPage />} />
           <Route path="/reservations" element={<ReservationsPage />} />
