@@ -1,4 +1,4 @@
-import { LogoutOutlined, ScanOutlined } from '@ant-design/icons'
+import { AuditOutlined, LogoutOutlined, PrinterOutlined, ScanOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 import { NavLink, Outlet } from 'react-router-dom'
 
@@ -6,6 +6,8 @@ import { useAuth } from '../features/auth/auth-state'
 
 const TABS = [
   { to: '/', label: 'Скан', icon: <ScanOutlined />, end: true },
+  { to: '/inventory', label: 'Инвентаризация', icon: <AuditOutlined />, end: false },
+  { to: '/labels', label: 'Этикетки', icon: <PrinterOutlined />, end: false },
 ]
 
 export function Shell() {

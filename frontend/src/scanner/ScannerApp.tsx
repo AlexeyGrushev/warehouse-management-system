@@ -3,6 +3,9 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { useAuth } from '../features/auth/auth-state'
 import { isDeviceAllowed } from './device'
+import { InventoryCountScreen } from './InventoryCountScreen'
+import { InventoryListScreen } from './InventoryListScreen'
+import { LabelsScreen } from './LabelsScreen'
 import { LoginScreen } from './LoginScreen'
 import { ScanScreen } from './ScanScreen'
 import { Shell } from './Shell'
@@ -39,6 +42,9 @@ export function ScannerApp() {
     <Routes>
       <Route element={<Shell />}>
         <Route path="/" element={<ScanScreen />} />
+        <Route path="/inventory" element={<InventoryListScreen />} />
+        <Route path="/inventory/:id" element={<InventoryCountScreen />} />
+        <Route path="/labels" element={<LabelsScreen />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
