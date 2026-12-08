@@ -88,6 +88,12 @@ def update_product(product_id: int, data: ProductUpdate, session: DbSession, _: 
     return service.update_product(session, product_id, data)
 
 
+@router.post("/products/{product_id}/barcode", response_model=ProductRead)
+def generate_barcode(product_id: int, session: DbSession, _: Writer) -> Product:
+    """Внутренний EAN-13 для товара без штрихкода."""
+    return service.assign_internal_barcode(session, product_id)
+
+
 @router.post("/products/{product_id}/archive", status_code=status.HTTP_204_NO_CONTENT)
 def archive_product(product_id: int, session: DbSession, _: Writer) -> Response:
     service.archive_product(session, product_id)

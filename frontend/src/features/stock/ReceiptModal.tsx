@@ -89,6 +89,7 @@ export function ReceiptModal({ open, onClose }: Props) {
       >
         <Form.Item label="Товар" name="product_id" rules={[{ required: true, message: 'Выберите товар' }]}>
           <ProductSelect
+            withScan
             onChange={(id, selected) => {
               setProduct(selected)
               form.setFieldValue('product_id', id)

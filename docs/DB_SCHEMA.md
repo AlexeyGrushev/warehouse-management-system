@@ -122,6 +122,7 @@ erDiagram
 | Колонка | Тип | Ограничения |
 |---|---|---|
 | sku | text | NOT NULL, UNIQUE, индекс |
+| barcode | text | NULL, UNIQUE, CHECK (barcode IS NULL OR length(barcode) BETWEEN 1 AND 64); EAN-13 из 13 цифр проверяется в API по контрольной цифре |
 | name | text | NOT NULL, индекс для поиска (`pg_trgm` — по желанию) |
 | category_id | bigint | NOT NULL, FK → categories |
 | unit | text | NOT NULL, CHECK IN ('pcs','kg','l','m','box') |

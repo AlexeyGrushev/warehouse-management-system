@@ -60,6 +60,12 @@ export function ProductsPage() {
 
   const columns: TableColumnsType<Product> = [
     { title: 'Артикул', dataIndex: 'sku', width: 120 },
+    {
+      title: 'Штрихкод',
+      dataIndex: 'barcode',
+      width: 150,
+      render: (barcode: string | null) => barcode ?? '—',
+    },
     { title: 'Название', dataIndex: 'name' },
     {
       title: 'Категория',

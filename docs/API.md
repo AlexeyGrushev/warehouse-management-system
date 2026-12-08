@@ -30,7 +30,7 @@
 | POST/PATCH | `/categories`, `/categories/{id}` | W | создать/изменить |
 | POST | `/categories/{id}/archive` | W | архивировать (нельзя, если есть активные товары или подкатегории) |
 | GET | `/products`, `/products/{id}` | R | фильтры: `q` (название/sku), `category_id`, `is_active`; пагинация |
-| POST/PATCH | `/products`, `/products/{id}` | W | sku уникален, `409` при дубле |
+| POST/PATCH | `/products`, `/products/{id}` | W | sku и `barcode` (необязательный) уникальны, `409` при дубле; EAN-13 из 13 цифр проверяется по контрольной цифре (`422`) |
 | POST | `/products/{id}/archive` | W | архивировать (нельзя, пока есть остаток или активный резерв: `409`) |
 | GET | `/products/{id}/stock` | R | `{product_id, on_hand, reserved, available, min_stock}` — считается из журнала движений |
 
@@ -80,7 +80,17 @@
 
 Время ответа на тысяче товаров (ноутбук, PostgreSQL 16 в Docker, тест `test_alerts_performance.py`): `/alerts/low-stock` около 20 мс, `/stock?low_only=true` около 7 мс, `/alerts/expiring-batches` около 6 мс. Новых индексов не понадобилось: хватает `ix_batches_expires_at` и `ix_stock_movements_product_created`.
 
-### Отчёты — спринт 5
+### Сканирование и этикетки — спринт 5
+Формат кодов, порядок разбора и работа с USB-сканером и камерой — в [SCANNING.md](SCANNING.md).
+
+| Метод | Путь | Права | Описание |
+|---|---|---|---|
+| GET | `/scan/{code}` | R | товар по штрихкоду или артикулу, партия по QR (`WMS:BATCH:<id>`); в ответе `kind`, `matched_by`, `product`, `batch`, `stock`, `is_archived`. Неизвестный код — `404` |
+| POST | `/products/{id}/barcode` | W | внутренний EAN-13 для товара без штрихкода (`409`, если штрихкод уже есть) |
+| GET | `/products/{id}/label.svg` | R | этикетка товара 60×40 мм (`409`, если нет штрихкода) |
+| GET | `/batches/{id}/label.svg` | R | этикетка партии 60×40 мм с QR-кодом |
+
+### Отчёты — запланированы
 `GET /reports/stock.csv`, `GET /reports/movements.csv?date_from&date_to` (Content-Type `text/csv`).
 
 ## Служебное

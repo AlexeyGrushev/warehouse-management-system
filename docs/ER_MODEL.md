@@ -78,7 +78,7 @@ erDiagram
 | пользователь → движения | 1 : N | кто выполнил операцию |
 
 ## Ограничения
-- `users.email` и `products.sku` уникальны; `suppliers.name` уникально.
+- `users.email`, `products.sku` и `products.barcode` (если задан) уникальны; `suppliers.name` уникально.
 - Название категории уникально в пределах родителя.
 - `users.role` — одно из `admin`, `storekeeper`, `viewer`.
 - `products.unit` — одно из `pcs`, `kg`, `l`, `m`, `box`; `min_stock >= 0`; `target_stock` не меньше `min_stock`.

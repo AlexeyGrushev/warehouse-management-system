@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import Conflict, NotFound, Unprocessable
 from app.core.pagination import PageParams, paginate
+from app.modules.catalog import barcode as barcode_utils
 from app.modules.catalog.models import Category, Product
 from app.modules.catalog.schemas import (
     CategoryCreate,
@@ -164,6 +165,14 @@ def _ensure_sku_free(session: Session, sku: str, exclude_id: int | None = None) 
         raise Conflict("Товар с таким артикулом уже существует", {"sku": sku})
 
 
+def _ensure_barcode_free(session: Session, barcode: str, exclude_id: int | None = None) -> None:
+    query = select(Product.id).where(Product.barcode == barcode)
+    if exclude_id is not None:
+        query = query.where(Product.id != exclude_id)
+    if session.scalar(query) is not None:
+        raise Conflict("Товар с таким штрихкодом уже существует", {"barcode": barcode})
+
+
 def _ensure_category_usable(session: Session, category_id: int) -> None:
     category = get_category(session, category_id)
     if not category.is_active:
@@ -173,13 +182,15 @@ def _ensure_category_usable(session: Session, category_id: int) -> None:
 def create_product(session: Session, data: ProductCreate) -> Product:
     _ensure_category_usable(session, data.category_id)
     _ensure_sku_free(session, data.sku)
+    if data.barcode is not None:
+        _ensure_barcode_free(session, data.barcode)
     product = Product(**data.model_dump())
     session.add(product)
     try:
         with session.begin_nested():
             session.flush()
     except IntegrityError as exc:
-        raise Conflict("Товар с таким артикулом уже существует", {"sku": data.sku}) from exc
+        raise Conflict("Товар с таким артикулом или штрихкодом уже существует") from exc
     return product
 
 
@@ -188,6 +199,8 @@ def update_product(session: Session, product_id: int, data: ProductUpdate) -> Pr
     fields = data.model_dump(exclude_unset=True)
     if "sku" in fields and fields["sku"] != product.sku:
         _ensure_sku_free(session, fields["sku"], exclude_id=product_id)
+    if fields.get("barcode") is not None and fields["barcode"] != product.barcode:
+        _ensure_barcode_free(session, fields["barcode"], exclude_id=product_id)
     if "category_id" in fields and fields["category_id"] != product.category_id:
         _ensure_category_usable(session, fields["category_id"])
     for required in ("sku", "name", "category_id", "unit", "min_stock"):
@@ -202,6 +215,22 @@ def update_product(session: Session, product_id: int, data: ProductUpdate) -> Pr
         raise Unprocessable(str(exc)) from exc
     for name, value in fields.items():
         setattr(product, name, value)
+    try:
+        with session.begin_nested():
+            session.flush()
+    except IntegrityError as exc:
+        raise Conflict("Товар с таким артикулом или штрихкодом уже существует") from exc
+    return product
+
+
+def assign_internal_barcode(session: Session, product_id: int) -> Product:
+    """Выдаёт товару внутренний EAN-13 (префикс 200 и id товара), если штрихкода ещё нет."""
+    product = get_product(session, product_id)
+    if product.barcode is not None:
+        raise Conflict("У товара уже есть штрихкод", {"barcode": product.barcode})
+    barcode = barcode_utils.internal_ean13(product.id)
+    _ensure_barcode_free(session, barcode)
+    product.barcode = barcode
     session.flush()
     return product
 

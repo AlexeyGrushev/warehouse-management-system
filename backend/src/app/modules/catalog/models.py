@@ -39,6 +39,7 @@ class Product(IdMixin, CreatedAtMixin, Base):
     __table_args__ = (
         CheckConstraint("unit IN ('pcs', 'kg', 'l', 'm', 'box')", name="unit"),
         CheckConstraint("min_stock >= 0", name="min_stock"),
+        CheckConstraint("barcode IS NULL OR length(barcode) BETWEEN 1 AND 64", name="barcode"),
         CheckConstraint("target_stock IS NULL OR target_stock >= min_stock", name="target_stock"),
         # Триграммные индексы для поиска по подстроке (создаются миграцией)
         Index(
@@ -56,6 +57,7 @@ class Product(IdMixin, CreatedAtMixin, Base):
     )
 
     sku: Mapped[str] = mapped_column(Text, unique=True)
+    barcode: Mapped[str | None] = mapped_column(Text, unique=True)
     name: Mapped[str] = mapped_column(Text, index=True)
     category_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("categories.id"))
     unit: Mapped[str] = mapped_column(Text)

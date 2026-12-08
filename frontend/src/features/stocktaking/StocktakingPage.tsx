@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   Button,
+  Card,
   Descriptions,
   Popconfirm,
   Progress,
@@ -13,10 +14,11 @@ import {
   message,
 } from 'antd'
 import type { TableColumnsType } from 'antd'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { ApiError } from '../../api/client'
+import { lookupCode } from '../../api/scan'
 import {
   cancelStocktaking,
   closeStocktaking,
@@ -27,7 +29,13 @@ import {
 import type { StocktakingDetail, StocktakingLine } from '../../api/types'
 import { STOCKTAKING_STATUSES, UNIT_LABELS, formatDateTime, formatQuantity } from '../../shared'
 import { useAuth } from '../auth/auth-state'
+import { beepError, beepOk } from '../scan/beep'
+import { ScannerPanel } from '../scan/ScannerPanel'
 import { CountedInput } from './CountedInput'
+import './scan-row.css'
+
+const TABLE_PAGE_SIZE = 50
+const HIGHLIGHT_MS = 2000
 
 function diffColor(diff: string): string | undefined {
   const value = Number(diff)
@@ -41,6 +49,12 @@ export function StocktakingPage() {
   const canWrite = user !== null && user.role !== 'viewer'
   const [onlyDifferences, setOnlyDifferences] = useState(false)
   const [savingProduct, setSavingProduct] = useState<number>()
+  const [tablePage, setTablePage] = useState(1)
+  const [highlightId, setHighlightId] = useState<number>()
+  const [lastScan, setLastScan] = useState<string>()
+  // Сканы обрабатываются строго по очереди: следующий считает от ответа сервера на предыдущий
+  const scanQueue = useRef<Promise<void>>(Promise.resolve())
+  const highlightTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const query = useQuery({ queryKey: ['stocktaking', id], queryFn: () => fetchStocktaking(id) })
   const data = query.data
@@ -88,6 +102,59 @@ export function StocktakingPage() {
     onError,
     onSettled: () => setSavingProduct(undefined),
   })
+
+  useEffect(() => {
+    if (highlightId === undefined) {
+      return
+    }
+    // строка может быть на другой странице таблицы: к этому моменту страница уже переключена
+    document
+      .querySelector(`tr[data-row-key="${highlightId}"]`)
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [highlightId, tablePage])
+
+  useEffect(() => () => clearTimeout(highlightTimer.current), [])
+
+  function showLine(productId: number, result: StocktakingDetail) {
+    const index = result.lines.findIndex((line) => line.product_id === productId)
+    setOnlyDifferences(false)
+    setTablePage(Math.floor(Math.max(index, 0) / TABLE_PAGE_SIZE) + 1)
+    setHighlightId(productId)
+    clearTimeout(highlightTimer.current)
+    highlightTimer.current = setTimeout(() => setHighlightId(undefined), HIGHLIGHT_MS)
+  }
+
+  async function countScan(code: string) {
+    const outcome = await lookupCode(code)
+    if (!outcome.ok) {
+      beepError()
+      message.warning(outcome.message)
+      return
+    }
+    const { product } = outcome.result
+    const current = queryClient.getQueryData<StocktakingDetail>(['stocktaking', id])
+    const line = current?.lines.find((item) => item.product_id === product.id)
+    if (!line) {
+      beepError()
+      message.warning(`«${product.name}» не входит в эту инвентаризацию`)
+      return
+    }
+    const next = Number(line.counted_qty ?? 0) + 1
+    try {
+      const result = await setCountedQuantity(id, product.id, String(next))
+      update(result)
+      beepOk()
+      showLine(product.id, result)
+      setLastScan(`${product.name}: ${formatQuantity(String(next))} ${UNIT_LABELS[line.unit] ?? ''}`)
+    } catch (e) {
+      beepError()
+      onError(e as Error)
+    }
+  }
+
+  function handleScan(code: string) {
+    scanQueue.current = scanQueue.current.then(() => countScan(code))
+  }
 
   if (query.isError) {
     return <Alert type="error" showIcon message={query.error.message} />
@@ -241,12 +308,32 @@ export function StocktakingPage() {
             )}
           </>
         )}
+        {inProgress && canWrite && (
+          <Card size="small" title="Подсчёт сканированием">
+            <ScannerPanel onScan={handleScan} />
+            <Typography.Paragraph style={{ margin: '12px 0 0' }}>
+              {lastScan ? (
+                <>
+                  Последний скан: <strong>{lastScan}</strong>
+                </>
+              ) : (
+                'Каждый скан прибавляет к «насчитали» единицу. Количество можно поправить в таблице вручную.'
+              )}
+            </Typography.Paragraph>
+          </Card>
+        )}
         {data.lines_counted > 0 && (
           <Space>
             <Tag color={shortage ? 'red' : 'default'}>Недостач: {shortage}</Tag>
             <Tag color={surplus ? 'green' : 'default'}>Излишков: {surplus}</Tag>
             <Space>
-              <Switch checked={onlyDifferences} onChange={setOnlyDifferences} />
+              <Switch
+                checked={onlyDifferences}
+                onChange={(checked) => {
+                  setOnlyDifferences(checked)
+                  setTablePage(1)
+                }}
+              />
               Только расхождения
             </Space>
           </Space>
@@ -256,7 +343,14 @@ export function StocktakingPage() {
           columns={columns}
           dataSource={rows}
           scroll={{ x: 'max-content' }}
-          pagination={{ pageSize: 50, showSizeChanger: false, hideOnSinglePage: true }}
+          rowClassName={(row) => (row.product_id === highlightId ? 'scan-row-highlight' : '')}
+          pagination={{
+            current: tablePage,
+            pageSize: TABLE_PAGE_SIZE,
+            showSizeChanger: false,
+            hideOnSinglePage: true,
+            onChange: setTablePage,
+          }}
           locale={{ emptyText: onlyDifferences ? 'Расхождений нет' : 'Позиций нет' }}
         />
       </Space>

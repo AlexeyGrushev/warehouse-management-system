@@ -113,6 +113,7 @@ export function WriteOffModal({ open, onClose, preset }: Props) {
             rules={[{ required: true, message: 'Выберите товар' }]}
           >
             <ProductSelect
+              withScan
               onChange={(id, selected) => {
                 setPicked(selected)
                 form.setFieldValue('product_id', id)
