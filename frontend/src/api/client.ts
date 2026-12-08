@@ -34,9 +34,9 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request(path: string, init: RequestInit, accept: string): Promise<Response> {
   const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
+  headers.set('Accept', accept)
   if (init.body !== undefined) {
     headers.set('Content-Type', 'application/json')
   }
@@ -47,7 +47,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const response = await fetch(`/api/v1${path}`, { ...init, headers })
   if (response.ok) {
-    return (response.status === 204 ? undefined : await response.json()) as T
+    return response
   }
 
   const body = await response.json().catch(() => ({}))
@@ -61,4 +61,15 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     body.code ?? 'ERROR',
     body.detail ?? `Ошибка запроса (${response.status})`,
   )
+}
+
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await request(path, init, 'application/json')
+  return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+/** Для ответов не в JSON (например, SVG этикетки). */
+export async function apiFetchText(path: string, init: RequestInit = {}): Promise<string> {
+  const response = await request(path, init, '*/*')
+  return response.text()
 }

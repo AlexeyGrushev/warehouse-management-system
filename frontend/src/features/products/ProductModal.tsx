@@ -6,10 +6,11 @@ import { createProduct, fetchCategories, updateProduct } from '../../api/catalog
 import { ApiError } from '../../api/client'
 import type { Product } from '../../api/types'
 import { categoryPaths } from '../../components/categoryPaths'
-import { UNIT_LABELS } from '../../shared'
+import { UNIT_LABELS, isValidEan13 } from '../../shared'
 
 interface FormValues {
   sku: string
+  barcode?: string | null
   name: string
   category_id: number
   unit: string
@@ -47,6 +48,7 @@ export function ProductModal({ open, onClose, product }: Props) {
     mutationFn: (values: FormValues) => {
       const data = {
         sku: values.sku.trim(),
+        barcode: values.barcode?.trim() ? values.barcode.trim() : null,
         name: values.name.trim(),
         category_id: values.category_id,
         unit: values.unit,
@@ -94,6 +96,7 @@ export function ProductModal({ open, onClose, product }: Props) {
           product
             ? {
                 sku: product.sku,
+                barcode: product.barcode,
                 name: product.name,
                 category_id: product.category_id,
                 unit: product.unit,
@@ -114,6 +117,23 @@ export function ProductModal({ open, onClose, product }: Props) {
           rules={[{ required: true, whitespace: true, message: 'Введите артикул' }]}
         >
           <Input maxLength={64} autoFocus />
+        </Form.Item>
+        <Form.Item
+          label="Штрихкод (необязательно)"
+          name="barcode"
+          extra="EAN-13 с проверкой контрольной цифры или свой внутренний код. Если штрихкода нет, его можно создать на странице «Этикетки»"
+          rules={[
+            {
+              validator: (_, value: string | null | undefined) => {
+                const code = value?.trim()
+                return code && /^\d{13}$/.test(code) && !isValidEan13(code)
+                  ? Promise.reject(new Error('Неверная контрольная цифра EAN-13'))
+                  : Promise.resolve()
+              },
+            },
+          ]}
+        >
+          <Input maxLength={64} />
         </Form.Item>
         <Form.Item
           label="Название"

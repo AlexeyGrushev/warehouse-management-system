@@ -69,3 +69,15 @@ export const SEVERITIES = {
   CRITICAL: { label: 'Критично', color: 'red', rowBackground: '#fff1f0' },
   WARNING: { label: 'Заканчивается', color: 'orange', rowBackground: undefined },
 } as const
+
+/** Проверка контрольной цифры EAN-13 (то же правило, что на сервере). */
+export function isValidEan13(code: string): boolean {
+  if (!/^\d{13}$/.test(code)) {
+    return false
+  }
+  const sum = [...code.slice(0, 12)].reduce(
+    (total, digit, index) => total + Number(digit) * (index % 2 === 0 ? 1 : 3),
+    0,
+  )
+  return (10 - (sum % 10)) % 10 === Number(code[12])
+}

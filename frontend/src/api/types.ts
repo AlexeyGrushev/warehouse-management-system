@@ -29,6 +29,7 @@ export interface Category {
 export interface Product {
   id: number
   sku: string
+  barcode: string | null
   name: string
   category_id: number
   unit: string
@@ -176,6 +177,7 @@ export interface StocktakingDetail extends StocktakingSummary {
 
 export interface ProductInput {
   sku: string
+  barcode?: string | null
   name: string
   category_id: number
   unit: string
@@ -225,4 +227,18 @@ export interface ExpiringBatch extends Batch {
   // дней до конца срока; для просроченных партий отрицательное
   days_left: number
   is_expired: boolean
+}
+
+export type ScanKind = 'product' | 'batch'
+export type ScanMatchedBy = 'barcode' | 'sku' | 'batch_qr'
+
+/** Ответ GET /scan/{code}: что нашлось по отсканированной строке. */
+export interface ScanResult {
+  code: string
+  kind: ScanKind
+  matched_by: ScanMatchedBy
+  product: Product
+  batch: Batch | null
+  stock: StockLevel
+  is_archived: boolean
 }
