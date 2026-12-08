@@ -15,6 +15,7 @@ from app.core.security import hash_password
 from app.db import models as _models  # noqa: F401  регистрирует все таблицы схемы
 from app.db.session import SessionLocal
 from app.modules.auth.models import User
+from app.modules.catalog.barcode import internal_ean13
 from app.modules.catalog.models import Category, Product
 from app.modules.stock import service as stock_service
 from app.modules.stock.schemas import ReceiptCreate, WriteOffCreate
@@ -76,6 +77,9 @@ PRODUCTS = [
 
 # Какую долю от мин. остатка принять и сколько списать, чтобы часть товаров оказалась
 # выше нормы, часть на грани, а часть ниже минимума (для будущего отчёта о нехватке).
+# У каждого шестого товара штрихкода нет: на нём удобно показывать выдачу внутреннего кода
+NO_BARCODE_EVERY = 6
+
 STOCK_FACTORS = (Decimal("2.5"), Decimal("1.6"), Decimal("1.1"), Decimal("0.6"))
 
 
@@ -152,6 +156,17 @@ def _receive(
     )
 
 
+def _seed_barcodes(session: Session) -> None:
+    """Внутренние EAN-13 товарам, у которых их ещё нет (кроме каждого шестого)."""
+    for index, row in enumerate(PRODUCTS):
+        if index % NO_BARCODE_EVERY == NO_BARCODE_EVERY - 1:
+            continue
+        product = session.scalar(select(Product).where(Product.sku == row[0]))
+        if product is not None and product.barcode is None:
+            product.barcode = internal_ean13(product.id)
+    session.flush()
+
+
 def _seed_products(
     session: Session,
     admin: User,
@@ -206,6 +221,7 @@ def run(session: Session) -> None:
     categories = _seed_categories(session)
     suppliers = _seed_suppliers(session)
     _seed_products(session, admin, categories, suppliers)
+    _seed_barcodes(session)
 
 
 def main() -> None:

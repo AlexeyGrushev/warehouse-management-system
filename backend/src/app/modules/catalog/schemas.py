@@ -1,13 +1,19 @@
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, model_validator
 
 from app.core.types import Quantity, QuantityOut
+from app.modules.catalog.barcode import check_barcode
 
 Unit = Literal["pcs", "kg", "l", "m", "box"]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Sku = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+Barcode = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=64),
+    AfterValidator(check_barcode),
+]
 
 
 class CategoryCreate(BaseModel):
@@ -44,6 +50,7 @@ def check_stock_levels(unit: str | None, min_stock: Decimal | None, target: Deci
 
 class ProductCreate(BaseModel):
     sku: Sku
+    barcode: Barcode | None = None
     name: Name
     category_id: int
     unit: Unit
@@ -58,6 +65,7 @@ class ProductCreate(BaseModel):
 
 class ProductUpdate(BaseModel):
     sku: Sku | None = None
+    barcode: Barcode | None = None
     name: Name | None = None
     category_id: int | None = None
     unit: Unit | None = None
@@ -70,6 +78,7 @@ class ProductRead(BaseModel):
 
     id: int
     sku: str
+    barcode: str | None
     name: str
     category_id: int
     unit: str
