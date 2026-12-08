@@ -1,6 +1,9 @@
 const TOKEN_KEY = 'wms_token'
 
 let token: string | null = null
+// Основной интерфейс держит токен до закрытия вкладки; мобильное приложение сканера переключает
+// хранилище на localStorage, чтобы после закрытия приложения на телефоне не входить заново.
+let storage: Storage = sessionStorage
 let onUnauthorized: (() => void) | null = null
 
 export class ApiError extends Error {
@@ -14,9 +17,14 @@ export class ApiError extends Error {
   }
 }
 
+export function setTokenStorage(next: Storage): void {
+  storage = next
+  token = null
+}
+
 export function getToken(): string | null {
   if (token === null) {
-    token = sessionStorage.getItem(TOKEN_KEY)
+    token = storage.getItem(TOKEN_KEY)
   }
   return token
 }
@@ -24,9 +32,9 @@ export function getToken(): string | null {
 export function setToken(value: string | null): void {
   token = value
   if (value === null) {
-    sessionStorage.removeItem(TOKEN_KEY)
+    storage.removeItem(TOKEN_KEY)
   } else {
-    sessionStorage.setItem(TOKEN_KEY, value)
+    storage.setItem(TOKEN_KEY, value)
   }
 }
 
